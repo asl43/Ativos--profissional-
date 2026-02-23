@@ -1041,7 +1041,7 @@ body{
 // ═══════════════════════════════════════════════
 // CONFIGURAÇÕES — SUBSTITUA COM SUA URL DO APPS SCRIPT
 // ═══════════════════════════════════════════════
-const API = "https://script.google.com/macros/s/AKfycbyKL5X71_weMyCvsAtHkyhjzACwSwYU1-r3d0So0Loq1DZRhNXeXU8cyWK3xKYTmfRVEg/exec";
+const API = "https://script.google.com/macros/s/AKfycbwxX1pv7LIQwst3hXOv24foO9mZHP3p1XtdqENcsGA3cnFdCvZqBluHRoVD_FVrkBBx8Q/exec";
 
 // ═══════════════════════════════════════════════
 // ESTADO GLOBAL
@@ -1131,23 +1131,29 @@ function setSyncStatus(status) {
 }
 
 // ═══════════════════════════════════════════════
-// API SHEETS (bidirecional)
+// API SHEETS (bidirecional — tudo via GET para evitar CORS)
+// O Apps Script bloqueia POST com Content-Type: application/json
+// vindo do browser. A solução é codificar tudo como query params no GET.
 // ═══════════════════════════════════════════════
-async function apiPost(payload) {
-  const resp = await fetch(API, {
-    method: "POST",
-    headers: {"Content-Type":"application/json"},
-    body: JSON.stringify(payload)
+async function apiCall(payload) {
+  const url = new URL(API);
+  // Serializa cada campo individualmente para não quebrar no Apps Script
+  Object.entries(payload).forEach(([k, v]) => {
+    url.searchParams.set(k, typeof v === "object" ? JSON.stringify(v) : v);
   });
-  return resp.json();
+  const resp = await fetch(url.toString(), {
+    method: "GET",
+    redirect: "follow"
+  });
+  // Apps Script pode retornar texto mesmo com erro HTTP
+  const text = await resp.text();
+  try { return JSON.parse(text); }
+  catch { throw new Error("Resposta inválida do servidor: " + text.substring(0, 120)); }
 }
 
-async function apiGet(payload) {
-  const url = new URL(API);
-  Object.entries(payload).forEach(([k,v]) => url.searchParams.set(k, JSON.stringify(v)));
-  const resp = await fetch(url);
-  return resp.json();
-}
+// Atalhos mantidos para compatibilidade com o resto do código
+const apiPost = apiCall;
+const apiGet  = apiCall;
 
 async function carregarDados() {
   if(API === "COLE_SUA_URL_DO_APPS_SCRIPT_AQUI") return; // demo mode
