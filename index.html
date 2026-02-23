@@ -1,0 +1,1934 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InvestPro — Sistema de Investimentos</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+
+/* ───────────── RESET & BASE ───────────── */
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#080c14;
+  --surface:#0d1421;
+  --surface2:#111a2e;
+  --border:#1e2d4a;
+  --gold:#f0b429;
+  --gold2:#ffd166;
+  --emerald:#00d97e;
+  --red:#f05252;
+  --blue:#4da6ff;
+  --text:#e8eaf6;
+  --muted:#6b7ea0;
+  --card:#0f1929;
+}
+html{scroll-behavior:smooth}
+body{
+  font-family:'DM Mono',monospace;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* ───────────── SCROLLBAR ───────────── */
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:10px}
+::-webkit-scrollbar-thumb:hover{background:var(--gold)}
+
+/* ═══════════════════════════════════════
+   INTRO / SPLASH SCREEN
+═══════════════════════════════════════ */
+#splash{
+  position:fixed;inset:0;
+  background:var(--bg);
+  z-index:9999;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  transition:opacity .6s ease, visibility .6s;
+}
+#splash.hide{opacity:0;visibility:hidden}
+
+/* Grid de fundo animado */
+.splash-grid{
+  position:absolute;inset:0;
+  background-image:
+    linear-gradient(rgba(240,180,41,.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(240,180,41,.04) 1px, transparent 1px);
+  background-size:50px 50px;
+  animation:gridPulse 3s ease-in-out infinite;
+}
+@keyframes gridPulse{
+  0%,100%{opacity:.5}
+  50%{opacity:1}
+}
+
+/* Linhas de dados (ticker) */
+.ticker-line{
+  position:absolute;
+  white-space:nowrap;
+  font-size:11px;
+  color:rgba(240,180,41,.12);
+  animation:tickerScroll linear infinite;
+  letter-spacing:2px;
+}
+.ticker-line:nth-child(1){top:12%;animation-duration:18s}
+.ticker-line:nth-child(2){top:30%;animation-duration:22s;animation-delay:-5s;color:rgba(0,217,126,.1)}
+.ticker-line:nth-child(3){top:55%;animation-duration:15s;animation-delay:-9s}
+.ticker-line:nth-child(4){top:75%;animation-duration:20s;animation-delay:-3s;color:rgba(77,166,255,.1)}
+.ticker-line:nth-child(5){top:90%;animation-duration:25s;animation-delay:-12s}
+@keyframes tickerScroll{
+  from{transform:translateX(100vw)}
+  to{transform:translateX(-200%)}
+}
+
+/* Glow central */
+.splash-glow{
+  position:absolute;
+  width:500px;height:500px;
+  background:radial-gradient(circle, rgba(240,180,41,.12) 0%, transparent 70%);
+  animation:glowPulse 2.5s ease-in-out infinite;
+}
+@keyframes glowPulse{
+  0%,100%{transform:scale(1);opacity:.6}
+  50%{transform:scale(1.2);opacity:1}
+}
+
+/* Logo do splash */
+.splash-logo{
+  position:relative;
+  text-align:center;
+  z-index:1;
+}
+.splash-icon{
+  width:80px;height:80px;
+  background:linear-gradient(135deg,var(--gold),var(--gold2));
+  border-radius:20px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:36px;
+  margin:0 auto 20px;
+  box-shadow:0 0 40px rgba(240,180,41,.5);
+  animation:iconFloat 2s ease-in-out infinite, iconAppear .8s cubic-bezier(.34,1.56,.64,1) both;
+}
+@keyframes iconFloat{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-8px)}
+}
+@keyframes iconAppear{
+  from{transform:scale(0) rotate(-20deg);opacity:0}
+  to{transform:scale(1) rotate(0);opacity:1}
+}
+.splash-title{
+  font-family:'Syne',sans-serif;
+  font-size:42px;font-weight:800;
+  letter-spacing:-1px;
+  background:linear-gradient(135deg,#fff 30%,var(--gold));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  animation:fadeUp .6s .3s both;
+}
+.splash-sub{
+  font-size:12px;letter-spacing:4px;
+  color:var(--muted);
+  text-transform:uppercase;
+  margin-top:8px;
+  animation:fadeUp .6s .5s both;
+}
+@keyframes fadeUp{
+  from{transform:translateY(20px);opacity:0}
+  to{transform:translateY(0);opacity:1}
+}
+
+/* Barra de loading */
+.splash-loader{
+  margin-top:40px;
+  width:260px;
+  animation:fadeUp .6s .7s both;
+}
+.loader-bar{
+  height:3px;
+  background:var(--border);
+  border-radius:3px;
+  overflow:hidden;
+  position:relative;
+}
+.loader-fill{
+  height:100%;
+  background:linear-gradient(90deg,var(--gold),var(--emerald),var(--gold));
+  background-size:200%;
+  border-radius:3px;
+  animation:loaderFill 2.5s cubic-bezier(.4,0,.2,1) forwards, shimmer 1s linear infinite;
+}
+@keyframes loaderFill{
+  from{width:0%}
+  to{width:100%}
+}
+@keyframes shimmer{
+  from{background-position:0%}
+  to{background-position:200%}
+}
+.loader-text{
+  display:flex;justify-content:space-between;
+  font-size:10px;color:var(--muted);
+  margin-top:8px;letter-spacing:1px;
+}
+
+/* Partículas flutuantes */
+.particle{
+  position:absolute;
+  border-radius:50%;
+  pointer-events:none;
+  animation:particleFloat ease-in-out infinite;
+}
+@keyframes particleFloat{
+  0%,100%{transform:translateY(0) rotate(0deg);opacity:.3}
+  50%{transform:translateY(-30px) rotate(180deg);opacity:.8}
+}
+
+/* ═══════════════════════════════════════
+   LOGIN
+═══════════════════════════════════════ */
+#loginScreen{
+  display:none;
+  position:fixed;inset:0;
+  background:var(--bg);
+  z-index:999;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+}
+#loginScreen.show{display:flex}
+
+.login-bg{
+  position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 50%, rgba(240,180,41,.06) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 60% at 80% 50%, rgba(0,217,126,.04) 0%, transparent 50%);
+}
+.login-grid{
+  position:absolute;inset:0;
+  background-image:
+    linear-gradient(rgba(240,180,41,.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(240,180,41,.03) 1px, transparent 1px);
+  background-size:40px 40px;
+}
+
+.login-card{
+  position:relative;z-index:1;
+  width:100%;max-width:420px;
+  margin:20px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:24px;
+  padding:40px;
+  box-shadow:0 40px 80px rgba(0,0,0,.5), 0 0 60px rgba(240,180,41,.06);
+  animation:loginAppear .6s cubic-bezier(.34,1.2,.64,1) both;
+}
+@keyframes loginAppear{
+  from{transform:translateY(30px) scale(.95);opacity:0}
+  to{transform:translateY(0) scale(1);opacity:1}
+}
+
+.login-brand{
+  display:flex;align-items:center;gap:12px;
+  margin-bottom:32px;
+}
+.login-brand-icon{
+  width:44px;height:44px;
+  background:linear-gradient(135deg,var(--gold),var(--gold2));
+  border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;
+  box-shadow:0 4px 20px rgba(240,180,41,.3);
+}
+.login-brand h1{
+  font-family:'Syne',sans-serif;
+  font-size:22px;font-weight:800;
+  background:linear-gradient(135deg,#fff,var(--gold));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.login-brand span{
+  font-size:10px;letter-spacing:3px;
+  color:var(--muted);text-transform:uppercase;
+  display:block;margin-top:-4px;
+}
+
+.login-card h2{
+  font-family:'Syne',sans-serif;
+  font-size:20px;font-weight:700;
+  color:var(--text);
+  margin-bottom:6px;
+}
+.login-card p{font-size:12px;color:var(--muted);margin-bottom:28px}
+
+.field-group{position:relative;margin-bottom:16px}
+.field-group label{
+  display:block;font-size:10px;letter-spacing:1.5px;
+  text-transform:uppercase;color:var(--muted);
+  margin-bottom:6px;
+}
+.field-group input{
+  width:100%;
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:12px 14px;
+  font-family:'DM Mono',monospace;
+  font-size:13px;
+  color:var(--text);
+  transition:border-color .2s, box-shadow .2s;
+  outline:none;
+}
+.field-group input:focus{
+  border-color:var(--gold);
+  box-shadow:0 0 0 3px rgba(240,180,41,.1);
+}
+.field-group input::placeholder{color:rgba(107,126,160,.5)}
+
+.btn-login{
+  width:100%;
+  background:linear-gradient(135deg,var(--gold),#e5a700);
+  border:none;border-radius:10px;
+  padding:14px;
+  font-family:'Syne',sans-serif;
+  font-size:14px;font-weight:700;
+  color:#000;cursor:pointer;
+  letter-spacing:.5px;
+  transition:transform .15s, box-shadow .15s;
+  margin-top:8px;
+  position:relative;overflow:hidden;
+}
+.btn-login:hover{
+  transform:translateY(-1px);
+  box-shadow:0 8px 24px rgba(240,180,41,.4);
+}
+.btn-login:active{transform:translateY(0)}
+.btn-login::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent);
+  transform:translateX(-100%);
+  transition:transform .4s;
+}
+.btn-login:hover::after{transform:translateX(100%)}
+
+.login-footer{
+  text-align:center;margin-top:20px;
+  font-size:10px;color:var(--muted);letter-spacing:1px;
+}
+.login-footer span{color:var(--gold)}
+
+#loginError{
+  background:rgba(240,82,82,.1);border:1px solid rgba(240,82,82,.3);
+  border-radius:8px;padding:10px 14px;
+  font-size:12px;color:var(--red);
+  display:none;margin-bottom:16px;text-align:center;
+}
+#loginError.show{display:block}
+
+/* ═══════════════════════════════════════
+   APP PRINCIPAL
+═══════════════════════════════════════ */
+#app{display:none}
+#app.show{display:block}
+
+/* HEADER */
+.header{
+  background:rgba(13,20,33,.9);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  padding:0 24px;
+  height:60px;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;
+}
+.header-brand{
+  display:flex;align-items:center;gap:10px;
+}
+.header-brand-icon{
+  width:34px;height:34px;
+  background:linear-gradient(135deg,var(--gold),var(--gold2));
+  border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;
+}
+.header-brand h1{
+  font-family:'Syne',sans-serif;
+  font-size:18px;font-weight:800;
+  background:linear-gradient(135deg,#fff,var(--gold));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.header-right{
+  display:flex;align-items:center;gap:16px;
+}
+.header-user{
+  display:flex;align-items:center;gap:8px;
+  font-size:12px;color:var(--muted);
+}
+.user-avatar{
+  width:30px;height:30px;
+  background:linear-gradient(135deg,var(--gold),#c8960e);
+  border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;color:#000;font-weight:700;
+}
+.btn-logout{
+  background:transparent;border:1px solid var(--border);
+  border-radius:7px;padding:6px 12px;
+  font-size:11px;color:var(--muted);cursor:pointer;
+  font-family:'DM Mono',monospace;
+  transition:all .2s;letter-spacing:.5px;
+}
+.btn-logout:hover{border-color:var(--red);color:var(--red)}
+
+/* STATUS SYNC */
+.sync-badge{
+  display:flex;align-items:center;gap:6px;
+  font-size:10px;letter-spacing:1px;color:var(--muted);
+  text-transform:uppercase;
+  padding:4px 10px;
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:20px;
+}
+.sync-dot{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--emerald);
+  animation:blink 2s infinite;
+}
+.sync-dot.syncing{background:var(--gold);animation:spin 1s linear infinite}
+.sync-dot.error{background:var(--red);animation:none}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+
+/* LAYOUT */
+.app-layout{
+  display:flex;
+  min-height:calc(100vh - 60px);
+}
+
+/* SIDEBAR */
+.sidebar{
+  width:220px;
+  background:var(--surface);
+  border-right:1px solid var(--border);
+  padding:20px 12px;
+  display:flex;flex-direction:column;gap:4px;
+  position:sticky;
+  top:60px;
+  height:calc(100vh - 60px);
+  overflow-y:auto;
+  transition:width .3s ease;
+  flex-shrink:0;
+}
+.sidebar-section{
+  font-size:9px;letter-spacing:2px;
+  text-transform:uppercase;color:var(--muted);
+  padding:12px 10px 6px;margin-top:8px;
+}
+.sidebar-section:first-child{margin-top:0}
+
+.nav-btn{
+  width:100%;
+  display:flex;align-items:center;gap:10px;
+  padding:9px 12px;border-radius:10px;
+  background:transparent;border:none;
+  color:var(--muted);cursor:pointer;
+  font-family:'DM Mono',monospace;
+  font-size:12px;
+  transition:all .2s;
+  text-align:left;
+  position:relative;overflow:hidden;
+}
+.nav-btn:hover{background:var(--surface2);color:var(--text)}
+.nav-btn.active{
+  background:rgba(240,180,41,.1);
+  color:var(--gold);
+  border:1px solid rgba(240,180,41,.2);
+}
+.nav-btn .nav-icon{font-size:15px;flex-shrink:0}
+.nav-btn .nav-badge{
+  margin-left:auto;
+  background:var(--gold);color:#000;
+  font-size:9px;font-weight:700;
+  padding:2px 6px;border-radius:10px;
+  min-width:18px;text-align:center;
+}
+
+/* MAIN CONTENT */
+.main{
+  flex:1;
+  padding:28px 28px 60px;
+  min-width:0;
+}
+
+/* PAGE HEADER */
+.page-header{
+  display:flex;align-items:flex-start;justify-content:space-between;
+  margin-bottom:24px;gap:16px;flex-wrap:wrap;
+}
+.page-header h2{
+  font-family:'Syne',sans-serif;
+  font-size:26px;font-weight:800;
+  color:var(--text);
+}
+.page-header p{font-size:12px;color:var(--muted);margin-top:4px}
+.page-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* BUTTONS */
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:9px 16px;border-radius:9px;
+  border:none;cursor:pointer;
+  font-family:'DM Mono',monospace;
+  font-size:12px;letter-spacing:.3px;
+  transition:all .2s;
+  white-space:nowrap;
+}
+.btn-primary{background:var(--gold);color:#000;font-weight:700}
+.btn-primary:hover{background:var(--gold2);transform:translateY(-1px);box-shadow:0 4px 16px rgba(240,180,41,.3)}
+.btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover{border-color:var(--gold);color:var(--gold)}
+.btn-danger{background:rgba(240,82,82,.1);color:var(--red);border:1px solid rgba(240,82,82,.2)}
+.btn-danger:hover{background:rgba(240,82,82,.2)}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}
+.btn-ghost:hover{color:var(--text);border-color:var(--muted)}
+.btn-sm{padding:6px 12px;font-size:11px}
+.btn-icon{
+  width:32px;height:32px;padding:0;
+  display:inline-flex;align-items:center;justify-content:center;
+  border-radius:8px;font-size:14px;
+}
+
+/* FORM CARD */
+.form-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:24px;
+  margin-bottom:24px;
+  position:relative;overflow:hidden;
+}
+.form-card::before{
+  content:'';position:absolute;
+  top:-1px;left:24px;right:24px;height:2px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+  opacity:.4;
+}
+.form-title{
+  font-family:'Syne',sans-serif;
+  font-size:14px;font-weight:700;
+  color:var(--text);
+  margin-bottom:16px;
+  display:flex;align-items:center;gap:8px;
+}
+.form-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(170px, 1fr));
+  gap:12px;
+}
+.form-field{display:flex;flex-direction:column;gap:5px}
+.form-field label{
+  font-size:10px;letter-spacing:1.2px;
+  text-transform:uppercase;color:var(--muted);
+}
+.form-field input,
+.form-field select{
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:9px 12px;
+  font-family:'DM Mono',monospace;
+  font-size:12px;color:var(--text);
+  outline:none;
+  transition:border-color .2s, box-shadow .2s;
+}
+.form-field input:focus,
+.form-field select:focus{
+  border-color:var(--gold);
+  box-shadow:0 0 0 2px rgba(240,180,41,.1);
+}
+.form-field select option{background:var(--surface2)}
+.form-field input::placeholder{color:rgba(107,126,160,.5)}
+.form-actions{
+  display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;
+}
+
+/* STATS ROW */
+.stats-row{
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(160px, 1fr));
+  gap:12px;
+  margin-bottom:24px;
+}
+.stat-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:16px 18px;
+  position:relative;overflow:hidden;
+  transition:border-color .2s, transform .2s;
+}
+.stat-card:hover{border-color:rgba(240,180,41,.3);transform:translateY(-2px)}
+.stat-card::after{
+  content:'';
+  position:absolute;
+  bottom:0;left:0;right:0;height:2px;
+}
+.stat-card.gold::after{background:linear-gradient(90deg,var(--gold),var(--gold2))}
+.stat-card.emerald::after{background:linear-gradient(90deg,var(--emerald),#00b869)}
+.stat-card.blue::after{background:linear-gradient(90deg,var(--blue),#2080dd)}
+.stat-card.red::after{background:linear-gradient(90deg,var(--red),#cc3333)}
+
+.stat-label{
+  font-size:9px;letter-spacing:2px;
+  text-transform:uppercase;color:var(--muted);
+  margin-bottom:8px;
+}
+.stat-value{
+  font-family:'Syne',sans-serif;
+  font-size:20px;font-weight:800;
+  color:var(--text);
+  line-height:1;
+}
+.stat-sub{font-size:10px;color:var(--muted);margin-top:4px}
+
+/* TABLE */
+.table-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:16px;
+  overflow:hidden;
+  margin-bottom:24px;
+}
+.table-header{
+  padding:16px 20px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  gap:12px;flex-wrap:wrap;
+}
+.table-header h3{
+  font-family:'Syne',sans-serif;
+  font-size:14px;font-weight:700;color:var(--text);
+}
+.table-search{
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:7px 12px;
+  font-family:'DM Mono',monospace;
+  font-size:11px;color:var(--text);
+  outline:none;width:200px;
+  transition:border-color .2s;
+}
+.table-search:focus{border-color:var(--gold)}
+.table-search::placeholder{color:rgba(107,126,160,.5)}
+
+.data-table{
+  width:100%;border-collapse:collapse;
+}
+.data-table th{
+  padding:11px 16px;
+  font-size:9px;letter-spacing:1.5px;
+  text-transform:uppercase;color:var(--muted);
+  background:rgba(255,255,255,.02);
+  border-bottom:1px solid var(--border);
+  text-align:left;white-space:nowrap;
+}
+.data-table td{
+  padding:12px 16px;
+  font-size:12px;color:var(--text);
+  border-bottom:1px solid rgba(30,45,74,.5);
+  white-space:nowrap;
+}
+.data-table tbody tr:hover{background:rgba(240,180,41,.03)}
+.data-table tbody tr:last-child td{border-bottom:none}
+
+.badge{
+  display:inline-flex;align-items:center;
+  padding:3px 8px;border-radius:20px;
+  font-size:9px;letter-spacing:1px;text-transform:uppercase;
+}
+.badge-gold{background:rgba(240,180,41,.15);color:var(--gold);border:1px solid rgba(240,180,41,.2)}
+.badge-emerald{background:rgba(0,217,126,.1);color:var(--emerald);border:1px solid rgba(0,217,126,.15)}
+.badge-blue{background:rgba(77,166,255,.1);color:var(--blue);border:1px solid rgba(77,166,255,.15)}
+
+.td-positive{color:var(--emerald);font-weight:500}
+.td-ativo{
+  display:flex;align-items:center;gap:8px;
+}
+.ativo-icon{
+  width:28px;height:28px;
+  background:linear-gradient(135deg,rgba(240,180,41,.2),rgba(240,180,41,.05));
+  border:1px solid rgba(240,180,41,.2);
+  border-radius:7px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;flex-shrink:0;
+}
+.td-actions{display:flex;gap:4px}
+
+/* CHART CARD */
+.chart-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:20px 24px;
+  margin-bottom:24px;
+}
+.chart-card h3{
+  font-family:'Syne',sans-serif;
+  font-size:14px;font-weight:700;color:var(--text);
+  margin-bottom:16px;
+}
+
+/* DASHBOARD */
+.dashboard-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(280px, 1fr));
+  gap:16px;
+  margin-bottom:24px;
+}
+.dash-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:20px;
+}
+.dash-card h4{
+  font-family:'Syne',sans-serif;
+  font-size:13px;font-weight:700;
+  color:var(--text);margin-bottom:12px;
+  display:flex;align-items:center;gap:8px;
+}
+.dash-card h4 span{color:var(--gold)}
+
+/* Ranking */
+.rank-item{
+  display:flex;align-items:center;
+  padding:8px 0;
+  border-bottom:1px solid rgba(30,45,74,.5);
+  gap:10px;
+}
+.rank-item:last-child{border-bottom:none}
+.rank-num{
+  font-family:'Syne',sans-serif;
+  font-size:14px;font-weight:800;
+  color:var(--muted);
+  width:20px;text-align:center;
+}
+.rank-num.top1{color:var(--gold)}
+.rank-num.top2{color:#c0c0c0}
+.rank-num.top3{color:#cd7f32}
+.rank-info{flex:1;min-width:0}
+.rank-name{font-size:12px;color:var(--text);truncate}
+.rank-type{font-size:10px;color:var(--muted)}
+.rank-val{
+  font-family:'Syne',sans-serif;
+  font-size:13px;font-weight:700;color:var(--emerald);
+}
+
+/* Simulação */
+.sim-inputs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.sim-inputs input{
+  flex:1;min-width:100px;
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:8px;padding:9px 12px;
+  font-family:'DM Mono',monospace;font-size:12px;color:var(--text);
+  outline:none;
+}
+.sim-inputs input:focus{border-color:var(--gold)}
+.sim-result{
+  background:var(--surface2);
+  border:1px solid rgba(0,217,126,.2);
+  border-radius:10px;padding:14px 16px;
+  text-align:center;display:none;
+}
+.sim-result.show{display:block}
+.sim-result .sim-val{
+  font-family:'Syne',sans-serif;font-size:28px;font-weight:800;
+  color:var(--emerald);
+}
+.sim-result .sim-label{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+
+/* COMPARADOR */
+.comp-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.comp-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:16px;padding:20px;text-align:center;
+  position:relative;
+}
+.comp-label{
+  font-size:9px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--muted);margin-bottom:12px;
+}
+.comp-card select{
+  width:100%;background:var(--surface2);border:1px solid var(--border);
+  border-radius:8px;padding:9px 12px;
+  font-family:'DM Mono',monospace;font-size:12px;color:var(--text);
+  outline:none;margin-bottom:12px;
+}
+.comp-val{
+  font-family:'Syne',sans-serif;font-size:22px;font-weight:800;
+}
+.comp-win{color:var(--emerald)}
+.comp-lose{color:var(--muted)}
+.comp-vs{
+  display:flex;align-items:center;justify-content:center;
+  padding:10px 0;
+  font-family:'Syne',sans-serif;font-size:12px;font-weight:700;
+  color:var(--gold);letter-spacing:2px;
+}
+
+/* TOAST */
+.toast-container{
+  position:fixed;bottom:24px;right:24px;z-index:9999;
+  display:flex;flex-direction:column;gap:8px;
+}
+.toast{
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:12px 16px;
+  font-size:12px;color:var(--text);
+  display:flex;align-items:center;gap:8px;
+  animation:toastIn .3s cubic-bezier(.34,1.56,.64,1) both;
+  max-width:300px;
+  box-shadow:0 8px 32px rgba(0,0,0,.3);
+}
+.toast.success{border-left:3px solid var(--emerald)}
+.toast.error{border-left:3px solid var(--red)}
+.toast.info{border-left:3px solid var(--gold)}
+@keyframes toastIn{
+  from{transform:translateX(100px);opacity:0}
+  to{transform:translateX(0);opacity:1}
+}
+.toast.out{animation:toastOut .3s forwards}
+@keyframes toastOut{
+  to{transform:translateX(100px);opacity:0}
+}
+
+/* LOADING OVERLAY */
+.loading-overlay{
+  position:fixed;inset:0;
+  background:rgba(8,12,20,.8);
+  backdrop-filter:blur(4px);
+  z-index:9998;
+  display:none;align-items:center;justify-content:center;
+  flex-direction:column;gap:12px;
+}
+.loading-overlay.show{display:flex}
+.loading-spinner{
+  width:40px;height:40px;
+  border:3px solid var(--border);
+  border-top-color:var(--gold);
+  border-radius:50%;
+  animation:spin 1s linear infinite;
+}
+.loading-text{font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase}
+
+/* EMPTY STATE */
+.empty-state{
+  text-align:center;padding:40px 20px;
+}
+.empty-icon{font-size:40px;margin-bottom:12px;opacity:.4}
+.empty-text{font-size:13px;color:var(--muted)}
+
+/* MOBILE */
+@media(max-width:768px){
+  .sidebar{
+    position:fixed;
+    left:-240px;bottom:0;top:60px;
+    z-index:200;
+    transition:left .3s;
+  }
+  .sidebar.open{left:0;box-shadow:10px 0 40px rgba(0,0,0,.5)}
+  .main{padding:16px 16px 60px}
+  .form-grid{grid-template-columns:1fr 1fr}
+  .stats-row{grid-template-columns:1fr 1fr}
+  .comp-grid{grid-template-columns:1fr}
+  .mobile-overlay{
+    display:none;
+    position:fixed;inset:0;
+    background:rgba(0,0,0,.5);
+    z-index:199;
+  }
+  .mobile-overlay.show{display:block}
+  .menu-toggle{
+    display:flex!important;
+    align-items:center;justify-content:center;
+    width:34px;height:34px;
+    background:var(--surface2);border:1px solid var(--border);
+    border-radius:8px;cursor:pointer;font-size:16px;
+    transition:all .2s;
+    color:var(--text);
+  }
+  .menu-toggle:hover{border-color:var(--gold);color:var(--gold)}
+  .header-brand h1{display:none}
+}
+@media(min-width:769px){
+  .menu-toggle{display:none!important}
+}
+@media(max-width:480px){
+  .stats-row{grid-template-columns:1fr}
+  .form-grid{grid-template-columns:1fr}
+  .page-header h2{font-size:20px}
+}
+</style>
+</head>
+<body>
+
+<!-- ══════ SPLASH SCREEN ══════ -->
+<div id="splash">
+  <div class="splash-grid"></div>
+  <div class="splash-glow"></div>
+
+  <!-- Ticker lines -->
+  <div class="ticker-line">PETR4 +2.3% ▲ &nbsp;&nbsp; VALE3 -0.8% ▼ &nbsp;&nbsp; ITUB4 +1.1% ▲ &nbsp;&nbsp; BBDC4 +0.5% ▲ &nbsp;&nbsp; HGLG11 +3.2% ▲ &nbsp;&nbsp; MXRF11 -0.4% ▼ &nbsp;&nbsp; SELIC 10.75% &nbsp;&nbsp; CDI 10.65% &nbsp;&nbsp; IPCA 4.12%</div>
+  <div class="ticker-line">TESOURO SELIC +10.75% &nbsp;&nbsp; CDB 12.5% a.a. &nbsp;&nbsp; FII XPML11 +2.1% &nbsp;&nbsp; BOVA11 +0.9% &nbsp;&nbsp; IVVB11 +1.5% &nbsp;&nbsp; AGRO3 +3.1%</div>
+  <div class="ticker-line">MGLU3 -5.2% ▼ &nbsp;&nbsp; RENT3 +2.8% ▲ &nbsp;&nbsp; VIIA3 -3.1% ▼ &nbsp;&nbsp; BBAS3 +0.7% ▲ &nbsp;&nbsp; EGIE3 +1.2% ▲ &nbsp;&nbsp; SUZB3 +0.3% ▲</div>
+  <div class="ticker-line">BITCOIN $67,400 +2.1% &nbsp;&nbsp; ETHEREUM $3,520 +1.8% &nbsp;&nbsp; DOLAR R$4.97 -0.2% &nbsp;&nbsp; EURO R$5.41 +0.1% &nbsp;&nbsp; IBOVESPA 128.450 +0.6%</div>
+  <div class="ticker-line">VRTA11 +1.5% ▲ &nbsp;&nbsp; KNRI11 -0.2% ▼ &nbsp;&nbsp; HGRE11 +0.8% ▲ &nbsp;&nbsp; BCFF11 +2.2% ▲ &nbsp;&nbsp; XPCI11 +1.1% ▲ &nbsp;&nbsp; KNCR11 -0.5% ▼</div>
+
+  <!-- Partículas -->
+  <div class="particle" style="width:4px;height:4px;background:var(--gold);top:20%;left:15%;animation-duration:4s"></div>
+  <div class="particle" style="width:3px;height:3px;background:var(--emerald);top:60%;left:80%;animation-duration:5s;animation-delay:-2s"></div>
+  <div class="particle" style="width:5px;height:5px;background:var(--blue);top:80%;left:30%;animation-duration:3s;animation-delay:-1s"></div>
+  <div class="particle" style="width:3px;height:3px;background:var(--gold);top:40%;left:70%;animation-duration:6s;animation-delay:-3s"></div>
+  <div class="particle" style="width:4px;height:4px;background:var(--emerald);top:15%;left:55%;animation-duration:4.5s;animation-delay:-1.5s"></div>
+
+  <div class="splash-logo">
+    <div class="splash-icon">📊</div>
+    <div class="splash-title">InvestPro</div>
+    <div class="splash-sub">Sistema Profissional de Investimentos</div>
+    <div class="splash-loader">
+      <div class="loader-bar">
+        <div class="loader-fill"></div>
+      </div>
+      <div class="loader-text">
+        <span id="loaderMsg">Carregando sistema...</span>
+        <span id="loaderPct">0%</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ LOGIN ══════ -->
+<div id="loginScreen">
+  <div class="login-bg"></div>
+  <div class="login-grid"></div>
+
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="login-brand-icon">📊</div>
+      <div>
+        <h1>InvestPro</h1>
+        <span>Sistema de Investimentos</span>
+      </div>
+    </div>
+
+    <h2>Bem-vindo de volta</h2>
+    <p>Acesse sua carteira com segurança</p>
+
+    <div id="loginError">⚠️ Usuário ou senha incorretos</div>
+
+    <div class="field-group">
+      <label>Nome de usuário</label>
+      <input id="loginNome" type="text" placeholder="Seu nome" autocomplete="off">
+    </div>
+    <div class="field-group">
+      <label>E-mail</label>
+      <input id="loginEmail" type="email" placeholder="email@exemplo.com">
+    </div>
+    <div class="field-group">
+      <label>Senha</label>
+      <input id="loginSenha" type="password" placeholder="••••••••">
+    </div>
+
+    <button class="btn-login" onclick="fazerLogin()">
+      Entrar no Sistema →
+    </button>
+
+    <div class="login-footer">
+      Protegido por <span>InvestPro Security</span> • 256-bit SSL
+    </div>
+  </div>
+</div>
+
+<!-- ══════ APP ══════ -->
+<div id="app">
+  <div class="mobile-overlay" id="mobileOverlay" onclick="toggleMenu()"></div>
+
+  <header class="header">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="menu-toggle" onclick="toggleMenu()" id="menuBtn">☰</div>
+      <div class="header-brand">
+        <div class="header-brand-icon">📊</div>
+        <h1>InvestPro</h1>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="sync-badge" id="syncBadge">
+        <div class="sync-dot" id="syncDot"></div>
+        <span id="syncLabel">SINCRONIZADO</span>
+      </div>
+      <div class="header-user">
+        <div class="user-avatar" id="userAvatar">U</div>
+        <span id="userName" style="display:none">Usuário</span>
+      </div>
+      <button class="btn-logout" onclick="fazerLogout()">Sair</button>
+    </div>
+  </header>
+
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-section">Renda Variável</div>
+      <button class="nav-btn" onclick="abrir('fiiAdq')" id="nav-fiiAdq">
+        <span class="nav-icon">🏢</span> FIIs Adquiridos
+        <span class="nav-badge" id="badge-fiiAdq">0</span>
+      </button>
+      <button class="nav-btn" onclick="abrir('fiiNao')" id="nav-fiiNao">
+        <span class="nav-icon">👁️</span> FIIs Monitorados
+        <span class="nav-badge" id="badge-fiiNao">0</span>
+      </button>
+      <button class="nav-btn" onclick="abrir('acoes')" id="nav-acoes">
+        <span class="nav-icon">📈</span> Ações
+        <span class="nav-badge" id="badge-acoes">0</span>
+      </button>
+
+      <div class="sidebar-section">Renda Fixa</div>
+      <button class="nav-btn" onclick="abrir('cdb')" id="nav-cdb">
+        <span class="nav-icon">🏦</span> CDB
+        <span class="nav-badge" id="badge-cdb">0</span>
+      </button>
+      <button class="nav-btn" onclick="abrir('cdi')" id="nav-cdi">
+        <span class="nav-icon">💹</span> CDI
+        <span class="nav-badge" id="badge-cdi">0</span>
+      </button>
+      <button class="nav-btn" onclick="abrir('tesouro')" id="nav-tesouro">
+        <span class="nav-icon">🏛️</span> Tesouro Direto
+        <span class="nav-badge" id="badge-tesouro">0</span>
+      </button>
+
+      <div class="sidebar-section">Análise</div>
+      <button class="nav-btn" onclick="abrir('dashboard')" id="nav-dashboard">
+        <span class="nav-icon">🎯</span> Dashboard
+      </button>
+      <button class="nav-btn" onclick="abrir('comparador')" id="nav-comparador">
+        <span class="nav-icon">⚖️</span> Comparador
+      </button>
+    </aside>
+
+    <main class="main" id="conteudo"></main>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- LOADING OVERLAY -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-spinner"></div>
+  <div class="loading-text">Sincronizando com Sheets...</div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// CONFIGURAÇÕES — SUBSTITUA COM SUA URL DO APPS SCRIPT
+// ═══════════════════════════════════════════════
+const API = "https://script.google.com/macros/s/AKfycbyKL5X71_weMyCvsAtHkyhjzACwSwYU1-r3d0So0Loq1DZRhNXeXU8cyWK3xKYTmfRVEg/exec";
+
+// ═══════════════════════════════════════════════
+// ESTADO GLOBAL
+// ═══════════════════════════════════════════════
+let abaAtual = "";
+let dadosGlobais = {fiiAdq:[],fiiNao:[],cdb:[],cdi:[],tesouro:[],acoes:[]};
+let chartAtual = null;
+let usuarioLogado = null;
+
+// ═══════════════════════════════════════════════
+// SPLASH ANIMATION
+// ═══════════════════════════════════════════════
+const msgs = [
+  "Iniciando sistema...",
+  "Conectando ao servidor...",
+  "Carregando módulos...",
+  "Preparando dashboard...",
+  "Quase pronto..."
+];
+let pct = 0;
+const pctEl = document.getElementById("loaderPct");
+const msgEl = document.getElementById("loaderMsg");
+
+const splashInterval = setInterval(() => {
+  pct += Math.random() * 20 + 5;
+  if(pct > 100) pct = 100;
+  pctEl.textContent = Math.floor(pct) + "%";
+  msgEl.textContent = msgs[Math.min(Math.floor(pct/22), msgs.length-1)];
+  if(pct >= 100) {
+    clearInterval(splashInterval);
+    setTimeout(() => {
+      document.getElementById("splash").classList.add("hide");
+      setTimeout(() => {
+        document.getElementById("splash").style.display = "none";
+        document.getElementById("loginScreen").classList.add("show");
+      }, 600);
+    }, 400);
+  }
+}, 200);
+
+// ═══════════════════════════════════════════════
+// MENU MOBILE
+// ═══════════════════════════════════════════════
+function toggleMenu() {
+  const sb = document.getElementById("sidebar");
+  const ov = document.getElementById("mobileOverlay");
+  sb.classList.toggle("open");
+  ov.classList.toggle("show");
+}
+function fecharMenu() {
+  document.getElementById("sidebar").classList.remove("open");
+  document.getElementById("mobileOverlay").classList.remove("show");
+}
+
+// ═══════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════
+function toast(msg, tipo = "info", duracao = 3000) {
+  const container = document.getElementById("toastContainer");
+  const icons = {success:"✅",error:"❌",info:"ℹ️"};
+  const el = document.createElement("div");
+  el.className = `toast ${tipo}`;
+  el.innerHTML = `<span>${icons[tipo]||"ℹ️"}</span><span>${msg}</span>`;
+  container.appendChild(el);
+  setTimeout(() => {
+    el.classList.add("out");
+    setTimeout(() => el.remove(), 300);
+  }, duracao);
+}
+
+// ═══════════════════════════════════════════════
+// SYNC STATUS
+// ═══════════════════════════════════════════════
+function setSyncStatus(status) {
+  const dot = document.getElementById("syncDot");
+  const label = document.getElementById("syncLabel");
+  dot.className = "sync-dot";
+  if(status === "syncing") {
+    dot.classList.add("syncing");
+    label.textContent = "SINCRONIZANDO";
+  } else if(status === "error") {
+    dot.classList.add("error");
+    label.textContent = "ERRO";
+  } else {
+    label.textContent = "SINCRONIZADO";
+  }
+}
+
+// ═══════════════════════════════════════════════
+// API SHEETS (bidirecional)
+// ═══════════════════════════════════════════════
+async function apiPost(payload) {
+  const resp = await fetch(API, {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify(payload)
+  });
+  return resp.json();
+}
+
+async function apiGet(payload) {
+  const url = new URL(API);
+  Object.entries(payload).forEach(([k,v]) => url.searchParams.set(k, JSON.stringify(v)));
+  const resp = await fetch(url);
+  return resp.json();
+}
+
+async function carregarDados() {
+  if(API === "COLE_SUA_URL_DO_APPS_SCRIPT_AQUI") return; // demo mode
+  setSyncStatus("syncing");
+  document.getElementById("loadingOverlay").classList.add("show");
+  try {
+    const res = await apiGet({tipo:"listar", usuario: usuarioLogado});
+    if(res.status === "ok") {
+      dadosGlobais = {...dadosGlobais, ...res.dados};
+      atualizarBadges();
+      setSyncStatus("ok");
+      toast("Dados sincronizados com Google Sheets!", "success");
+    }
+  } catch(e) {
+    setSyncStatus("error");
+    toast("Erro ao conectar com Sheets", "error");
+  } finally {
+    document.getElementById("loadingOverlay").classList.remove("show");
+  }
+}
+
+// ═══════════════════════════════════════════════
+// LOGIN / LOGOUT
+// ═══════════════════════════════════════════════
+async function fazerLogin() {
+  const nome = document.getElementById("loginNome").value.trim();
+  const email = document.getElementById("loginEmail").value.trim();
+  const senha = document.getElementById("loginSenha").value;
+  const errEl = document.getElementById("loginError");
+
+  if(!nome || !email || !senha) {
+    errEl.className = "show";
+    errEl.textContent = "⚠️ Preencha todos os campos";
+    return;
+  }
+
+  // Demo mode: aceita qualquer login se API não configurada
+  if(API === "COLE_SUA_URL_DO_APPS_SCRIPT_AQUI") {
+    realizarLogin(nome);
+    return;
+  }
+
+  try {
+    const res = await apiPost({tipo:"login", nome, email, senha});
+    if(res.status === "ok") {
+      realizarLogin(nome);
+    } else {
+      errEl.className = "show";
+      errEl.textContent = "⚠️ " + (res.mensagem || "Credenciais inválidas");
+    }
+  } catch(e) {
+    errEl.className = "show";
+    errEl.textContent = "⚠️ Erro ao conectar com o servidor";
+  }
+}
+
+function realizarLogin(nome) {
+  usuarioLogado = nome;
+  document.getElementById("loginScreen").classList.remove("show");
+  document.getElementById("app").classList.add("show");
+  document.getElementById("userAvatar").textContent = nome[0].toUpperCase();
+  document.getElementById("userName").textContent = nome;
+  carregarDados().then(() => abrir("dashboard"));
+}
+
+function fazerLogout() {
+  usuarioLogado = null;
+  dadosGlobais = {fiiAdq:[],fiiNao:[],cdb:[],cdi:[],tesouro:[],acoes:[]};
+  document.getElementById("app").classList.remove("show");
+  document.getElementById("loginScreen").classList.add("show");
+  toast("Sessão encerrada", "info");
+}
+
+// Allow Enter key to login
+document.getElementById("loginSenha").addEventListener("keydown", e => {
+  if(e.key === "Enter") fazerLogin();
+});
+
+// ═══════════════════════════════════════════════
+// BADGES
+// ═══════════════════════════════════════════════
+function atualizarBadges() {
+  Object.keys(dadosGlobais).forEach(aba => {
+    const el = document.getElementById("badge-" + aba);
+    if(el) el.textContent = dadosGlobais[aba].length;
+  });
+}
+
+// ═══════════════════════════════════════════════
+// NAVEGAÇÃO
+// ═══════════════════════════════════════════════
+const CONFIG_ABAS = {
+  fiiAdq:   {titulo:"FIIs Adquiridos",      emoji:"🏢", tipo:"FII", cor:"gold"},
+  fiiNao:   {titulo:"FIIs Monitorados",     emoji:"👁️", tipo:"FII", cor:"blue"},
+  cdb:      {titulo:"CDB",                  emoji:"🏦", tipo:"Renda Fixa", cor:"emerald"},
+  cdi:      {titulo:"CDI",                  emoji:"💹", tipo:"Renda Fixa", cor:"emerald"},
+  tesouro:  {titulo:"Tesouro Direto",       emoji:"🏛️", tipo:"Renda Fixa", cor:"gold"},
+  acoes:    {titulo:"Ações",                emoji:"📈", tipo:"Ação", cor:"blue"}
+};
+
+function abrir(aba) {
+  abaAtual = aba;
+  fecharMenu();
+
+  // Atualizar nav ativo
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+  const navEl = document.getElementById("nav-" + aba);
+  if(navEl) navEl.classList.add("active");
+
+  if(aba === "dashboard") { renderDashboard(); return; }
+  if(aba === "comparador") { renderComparador(); return; }
+
+  renderAba(aba);
+}
+
+// ═══════════════════════════════════════════════
+// RENDER ABA GENÉRICA
+// ═══════════════════════════════════════════════
+function renderAba(aba) {
+  const cfg = CONFIG_ABAS[aba];
+  const lista = dadosGlobais[aba];
+  const totalInv = lista.reduce((s,a) => s + Number(a.investido||0), 0);
+  const totalMen = lista.reduce((s,a) => s + Number(a.mensal||0), 0);
+  const totalAnu = lista.reduce((s,a) => s + Number(a.anual||0), 0);
+
+  document.getElementById("conteudo").innerHTML = `
+    <div class="page-header">
+      <div>
+        <h2>${cfg.emoji} ${cfg.titulo}</h2>
+        <p>Gerencie seus ativos de ${cfg.tipo} — sincronizado com Google Sheets</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-secondary btn-sm" onclick="carregarDados().then(()=>abrir('${aba}'))">🔄 Atualizar</button>
+        <button class="btn btn-secondary btn-sm" onclick="exportarExcel('${aba}')">📥 Excel</button>
+        <button class="btn btn-secondary btn-sm" onclick="exportarPDF('${aba}')">📄 PDF</button>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card gold">
+        <div class="stat-label">Total Investido</div>
+        <div class="stat-value">${fmt(totalInv)}</div>
+        <div class="stat-sub">${lista.length} ativos</div>
+      </div>
+      <div class="stat-card emerald">
+        <div class="stat-label">Rendimento Mensal</div>
+        <div class="stat-value td-positive">${fmt(totalMen)}</div>
+        <div class="stat-sub">R$ por mês</div>
+      </div>
+      <div class="stat-card blue">
+        <div class="stat-label">Rendimento Anual</div>
+        <div class="stat-value" style="color:var(--blue)">${fmt(totalAnu)}</div>
+        <div class="stat-sub">R$ por ano</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Yield Médio</div>
+        <div class="stat-value" style="color:var(--gold)">
+          ${totalInv > 0 ? ((totalMen/totalInv)*100).toFixed(2) : "0.00"}%
+        </div>
+        <div class="stat-sub">ao mês</div>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <div class="form-title">➕ Adicionar Ativo</div>
+      <div class="form-grid">
+        <div class="form-field">
+          <label>Código do Ativo</label>
+          <input id="fAtivo" placeholder="Ex: MXRF11" oninput="this.value=this.value.toUpperCase()">
+        </div>
+        <div class="form-field">
+          <label>Preço Unitário (R$)</label>
+          <input id="fPreco" type="number" step="0.01" placeholder="0,00">
+        </div>
+        <div class="form-field">
+          <label>Quantidade</label>
+          <input id="fQtd" type="number" placeholder="0">
+        </div>
+        <div class="form-field">
+          <label>Tipo de Rendimento</label>
+          <select id="fTipo">
+            <option value="porcentagem">% ao Ano</option>
+            <option value="valor">Valor Fixo por Cota</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Valor / %</label>
+          <input id="fValor" type="number" step="0.01" placeholder="0,00">
+        </div>
+        <div class="form-field">
+          <label>Periodicidade</label>
+          <select id="fPeriodo">
+            <option value="mensal">Mensal</option>
+            <option value="diario">Diário</option>
+            <option value="bimestral">Bimestral</option>
+            <option value="trimestral">Trimestral</option>
+            <option value="semestral">Semestral</option>
+            <option value="anual">Anual</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Data de Compra</label>
+          <input id="fData" type="date" value="${new Date().toISOString().split('T')[0]}">
+        </div>
+        <div class="form-field">
+          <label>Notas</label>
+          <input id="fNotas" placeholder="Observações...">
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" onclick="salvar('${aba}')">💾 Salvar Ativo</button>
+        <button class="btn btn-ghost" onclick="limparForm()">🗑️ Limpar</button>
+      </div>
+    </div>
+
+    <div class="table-card">
+      <div class="table-header">
+        <h3>📋 Ativos Cadastrados</h3>
+        <input class="table-search" id="searchInput" placeholder="🔍 Filtrar ativos..." oninput="filtrarTabela(this.value,'${aba}')">
+      </div>
+      <div style="overflow-x:auto">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Ativo</th>
+              <th>Investido</th>
+              <th>Preço</th>
+              <th>Qtd</th>
+              <th>Mensal</th>
+              <th>Anual</th>
+              <th>Yield/m</th>
+              <th>Período</th>
+              <th>Data</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tabelaCorpo"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <h3>📊 Gráfico de Rendimentos</h3>
+      <canvas id="graficoPrincipal" height="80"></canvas>
+    </div>
+  `;
+
+  renderTabela(aba);
+  renderGrafico(aba);
+}
+
+function renderTabela(aba, filtro = "") {
+  const lista = dadosGlobais[aba].filter(a =>
+    !filtro || a.ativo.toLowerCase().includes(filtro.toLowerCase())
+  );
+  const tbody = document.getElementById("tabelaCorpo");
+  if(!tbody) return;
+
+  if(lista.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="10"><div class="empty-state">
+      <div class="empty-icon">📭</div>
+      <div class="empty-text">Nenhum ativo cadastrado ainda</div>
+    </div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = lista.map((a, i) => {
+    const yield_m = a.investido > 0 ? ((a.mensal/a.investido)*100).toFixed(2) : "0.00";
+    return `<tr>
+      <td><div class="td-ativo">
+        <div class="ativo-icon">${a.ativo[0]||"?"}</div>
+        <div><strong style="color:var(--text)">${a.ativo}</strong>
+        ${a.notas ? `<div style="font-size:10px;color:var(--muted)">${a.notas}</div>` : ''}
+        </div>
+      </div></td>
+      <td>${fmt(a.investido)}</td>
+      <td>${fmt(a.preco||0)}</td>
+      <td>${a.qtd||0}</td>
+      <td class="td-positive">${fmt(a.mensal)}</td>
+      <td style="color:var(--blue)">${fmt(a.anual)}</td>
+      <td><span class="badge badge-emerald">${yield_m}%</span></td>
+      <td><span class="badge badge-gold">${a.periodo||"mensal"}</span></td>
+      <td style="font-size:11px;color:var(--muted)">${a.data||"-"}</td>
+      <td><div class="td-actions">
+        <button class="btn btn-icon btn-ghost" onclick="editarAtivo('${aba}',${i})" title="Editar">✏️</button>
+        <button class="btn btn-icon btn-danger" onclick="excluirAtivo('${aba}',${i})" title="Excluir">🗑️</button>
+      </div></td>
+    </tr>`;
+  }).join("");
+}
+
+function filtrarTabela(val, aba) {
+  renderTabela(aba, val);
+}
+
+function renderGrafico(aba) {
+  const ctx = document.getElementById("graficoPrincipal");
+  if(!ctx) return;
+  if(chartAtual) { chartAtual.destroy(); }
+
+  const lista = dadosGlobais[aba];
+  if(lista.length === 0) return;
+
+  chartAtual = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: lista.map(a => a.ativo),
+      datasets: [
+        {
+          label: "Investido (R$)",
+          data: lista.map(a => Number(a.investido||0)),
+          backgroundColor: "rgba(240,180,41,0.3)",
+          borderColor: "rgba(240,180,41,0.8)",
+          borderWidth: 2,
+          borderRadius: 6,
+        },
+        {
+          label: "Anual (R$)",
+          data: lista.map(a => Number(a.anual||0)),
+          backgroundColor: "rgba(0,217,126,0.3)",
+          borderColor: "rgba(0,217,126,0.8)",
+          borderWidth: 2,
+          borderRadius: 6,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { labels: { color: "#6b7ea0", font: { family: "DM Mono" } } },
+      },
+      scales: {
+        x: {
+          ticks: { color: "#6b7ea0" },
+          grid: { color: "rgba(30,45,74,0.5)" },
+        },
+        y: {
+          ticks: { color: "#6b7ea0", callback: v => "R$"+v.toLocaleString("pt-BR") },
+          grid: { color: "rgba(30,45,74,0.5)" }
+        }
+      }
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════
+// CRUD
+// ═══════════════════════════════════════════════
+async function salvar(aba) {
+  const ativo = document.getElementById("fAtivo")?.value.trim();
+  const preco = parseFloat(document.getElementById("fPreco")?.value||0);
+  const qtd   = parseInt(document.getElementById("fQtd")?.value||0);
+  const tipo  = document.getElementById("fTipo")?.value;
+  const valor = parseFloat(document.getElementById("fValor")?.value||0);
+  const periodo = document.getElementById("fPeriodo")?.value||"mensal";
+  const data  = document.getElementById("fData")?.value||"";
+  const notas = document.getElementById("fNotas")?.value||"";
+
+  if(!ativo || preco <= 0 || qtd <= 0 || valor <= 0) {
+    toast("Preencha todos os campos obrigatórios!", "error");
+    return;
+  }
+
+  const investido = preco * qtd;
+  const fatorPeriodo = {diario:30, mensal:1, bimestral:0.5, trimestral:1/3, semestral:1/6, anual:1/12};
+  let mensal = 0;
+
+  if(tipo === "valor") {
+    mensal = valor * qtd * (fatorPeriodo[periodo] || 1);
+  } else {
+    mensal = (investido * (valor / 100)) / 12;
+  }
+
+  const anual = mensal * 12;
+
+  const obj = {ativo, preco, qtd, investido, mensal, anual, periodo, data, notas, tipoCalc:tipo, taxaOuValor:valor};
+  dadosGlobais[aba].push(obj);
+
+  atualizarBadges();
+  renderTabela(aba);
+  renderGrafico(aba);
+
+  // Atualizar stats
+  const lista = dadosGlobais[aba];
+  const totalInv = lista.reduce((s,a) => s+Number(a.investido||0),0);
+  const totalMen = lista.reduce((s,a) => s+Number(a.mensal||0),0);
+  const totalAnu = lista.reduce((s,a) => s+Number(a.anual||0),0);
+  const cards = document.querySelectorAll(".stat-card .stat-value");
+  if(cards[0]) cards[0].textContent = fmt(totalInv);
+  if(cards[1]) cards[1].textContent = fmt(totalMen);
+  if(cards[2]) cards[2].textContent = fmt(totalAnu);
+  if(cards[3]) cards[3].textContent = totalInv>0?((totalMen/totalInv)*100).toFixed(2)+"%":"0.00%";
+
+  limparForm();
+  toast("Ativo salvo com sucesso!", "success");
+
+  // Salvar no Sheets
+  if(API !== "COLE_SUA_URL_DO_APPS_SCRIPT_AQUI") {
+    setSyncStatus("syncing");
+    try {
+      await apiPost({tipo:"salvar", aba, usuario: usuarioLogado, dados: obj});
+      setSyncStatus("ok");
+    } catch(e) {
+      setSyncStatus("error");
+      toast("Ativo salvo localmente, erro ao sincronizar Sheets", "error");
+    }
+  }
+}
+
+async function excluirAtivo(aba, idx) {
+  if(!confirm("Excluir este ativo?")) return;
+  const obj = dadosGlobais[aba][idx];
+  dadosGlobais[aba].splice(idx, 1);
+  atualizarBadges();
+  renderTabela(aba);
+  renderGrafico(aba);
+  toast("Ativo excluído", "info");
+
+  if(API !== "COLE_SUA_URL_DO_APPS_SCRIPT_AQUI") {
+    setSyncStatus("syncing");
+    try {
+      await apiPost({tipo:"excluir", aba, usuario: usuarioLogado, ativo: obj.ativo});
+      setSyncStatus("ok");
+    } catch(e) {
+      setSyncStatus("error");
+    }
+  }
+}
+
+function editarAtivo(aba, idx) {
+  const a = dadosGlobais[aba][idx];
+  document.getElementById("fAtivo").value = a.ativo;
+  document.getElementById("fPreco").value = a.preco;
+  document.getElementById("fQtd").value = a.qtd;
+  document.getElementById("fTipo").value = a.tipoCalc||"porcentagem";
+  document.getElementById("fValor").value = a.taxaOuValor||0;
+  document.getElementById("fPeriodo").value = a.periodo||"mensal";
+  document.getElementById("fData").value = a.data||"";
+  document.getElementById("fNotas").value = a.notas||"";
+  dadosGlobais[aba].splice(idx, 1);
+  atualizarBadges();
+  renderTabela(aba);
+  window.scrollTo({top:0,behavior:"smooth"});
+  toast("Edite os campos e salve novamente", "info");
+}
+
+function limparForm() {
+  ["fAtivo","fPreco","fQtd","fValor","fNotas"].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.value = "";
+  });
+}
+
+// ═══════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════
+function renderDashboard() {
+  let totalInv=0, totalMen=0, totalAtivos=0;
+  let porCategoria = {};
+  let todos = [];
+
+  Object.entries(dadosGlobais).forEach(([aba, lista]) => {
+    const cfg = CONFIG_ABAS[aba];
+    lista.forEach(a => {
+      totalInv += Number(a.investido||0);
+      totalMen += Number(a.mensal||0);
+      totalAtivos++;
+      todos.push({...a, aba, cfg});
+    });
+    const s = lista.reduce((acc,a) => acc+Number(a.investido||0),0);
+    if(s>0) porCategoria[cfg.titulo] = s;
+  });
+
+  todos.sort((a,b) => Number(b.anual||0) - Number(a.anual||0));
+
+  document.getElementById("conteudo").innerHTML = `
+    <div class="page-header">
+      <div>
+        <h2>🎯 Dashboard Geral</h2>
+        <p>Visão consolidada de toda a carteira</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-secondary btn-sm" onclick="carregarDados().then(()=>abrir('dashboard'))">🔄 Atualizar</button>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card gold">
+        <div class="stat-label">Patrimônio Total</div>
+        <div class="stat-value">${fmt(totalInv)}</div>
+        <div class="stat-sub">${totalAtivos} ativos na carteira</div>
+      </div>
+      <div class="stat-card emerald">
+        <div class="stat-label">Renda Mensal</div>
+        <div class="stat-value td-positive">${fmt(totalMen)}</div>
+        <div class="stat-sub">R$ por mês</div>
+      </div>
+      <div class="stat-card blue">
+        <div class="stat-label">Renda Anual</div>
+        <div class="stat-value" style="color:var(--blue)">${fmt(totalMen*12)}</div>
+        <div class="stat-sub">R$ por ano</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Renda em 6 meses</div>
+        <div class="stat-value" style="color:var(--gold)">${fmt(totalMen*6)}</div>
+        <div class="stat-sub">projeção simples</div>
+      </div>
+    </div>
+
+    <div class="dashboard-grid">
+      <div class="dash-card">
+        <h4>🏆 Ranking de Rendimento <span>(top 10)</span></h4>
+        <div id="rankingList"></div>
+      </div>
+
+      <div class="dash-card">
+        <h4>🔮 Simulação com Reinvestimento</h4>
+        <p style="font-size:11px;color:var(--muted);margin-bottom:12px">Renda mensal atual: <strong style="color:var(--emerald)">${fmt(totalMen)}</strong></p>
+        <div class="sim-inputs">
+          <input id="simAnos" type="number" min="1" max="30" placeholder="Anos (1-30)">
+          <input id="simTaxa" type="number" step="0.1" placeholder="Taxa reinv. % a.m." value="0.5">
+        </div>
+        <button class="btn btn-primary" onclick="simular(${totalMen})">Simular</button>
+        <div class="sim-result" id="simResult">
+          <div class="sim-label">Patrimônio projetado</div>
+          <div class="sim-val" id="simValor">R$ 0</div>
+          <div class="sim-label" style="margin-top:4px" id="simDetalhes"></div>
+        </div>
+      </div>
+
+      <div class="dash-card">
+        <h4>📊 Distribuição por Categoria</h4>
+        <canvas id="graficoPizza" height="180"></canvas>
+      </div>
+
+      <div class="dash-card">
+        <h4>📈 Evolução da Renda (projeção 12 meses)</h4>
+        <canvas id="graficoLinha" height="180"></canvas>
+      </div>
+    </div>
+  `;
+
+  // Ranking
+  const rankEl = document.getElementById("rankingList");
+  const top = todos.slice(0,10);
+  if(top.length === 0) {
+    rankEl.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">Sem ativos cadastrados</div></div>`;
+  } else {
+    rankEl.innerHTML = top.map((a,i) => `
+      <div class="rank-item">
+        <div class="rank-num ${i===0?'top1':i===1?'top2':i===2?'top3':''}">${i+1}º</div>
+        <div class="rank-info">
+          <div class="rank-name">${a.ativo}</div>
+          <div class="rank-type">${a.cfg.titulo}</div>
+        </div>
+        <div class="rank-val">${fmt(Number(a.anual||0))}/ano</div>
+      </div>
+    `).join("");
+  }
+
+  // Pizza
+  if(Object.keys(porCategoria).length > 0) {
+    const ctxP = document.getElementById("graficoPizza");
+    new Chart(ctxP, {
+      type: "doughnut",
+      data: {
+        labels: Object.keys(porCategoria),
+        datasets: [{
+          data: Object.values(porCategoria),
+          backgroundColor: ["rgba(240,180,41,.8)","rgba(0,217,126,.8)","rgba(77,166,255,.8)","rgba(240,82,82,.8)","rgba(168,85,247,.8)","rgba(251,146,60,.8)"],
+          borderColor: "rgba(13,20,33,1)",
+          borderWidth: 3,
+        }]
+      },
+      options: {
+        plugins: {
+          legend: { labels: { color: "#6b7ea0", font: {family:"DM Mono",size:10} } }
+        }
+      }
+    });
+  }
+
+  // Linha (projeção 12 meses)
+  const ctxL = document.getElementById("graficoLinha");
+  const meses = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+  let acum = 0;
+  const projecao = meses.map(() => { acum += totalMen; return acum; });
+  new Chart(ctxL, {
+    type: "line",
+    data: {
+      labels: meses,
+      datasets: [{
+        label: "Renda Acumulada",
+        data: projecao,
+        borderColor: "rgba(0,217,126,0.8)",
+        backgroundColor: "rgba(0,217,126,0.08)",
+        fill: true,
+        tension: 0.4,
+        pointBackgroundColor: "rgba(0,217,126,0.8)",
+        pointRadius: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks:{color:"#6b7ea0"}, grid:{color:"rgba(30,45,74,.5)"} },
+        y: { ticks:{color:"#6b7ea0", callback:v=>"R$"+v.toLocaleString("pt-BR")}, grid:{color:"rgba(30,45,74,.5)"} }
+      }
+    }
+  });
+}
+
+function simular(mensal) {
+  const anos = parseInt(document.getElementById("simAnos")?.value||0);
+  const taxa = parseFloat(document.getElementById("simTaxa")?.value||0) / 100;
+  if(anos < 1 || anos > 30) { toast("Informe entre 1 e 30 anos", "error"); return; }
+
+  let total = 0;
+  for(let i = 1; i <= anos*12; i++) {
+    total = (total + mensal) * (1 + taxa);
+  }
+
+  const el = document.getElementById("simResult");
+  document.getElementById("simValor").textContent = fmt(total);
+  document.getElementById("simDetalhes").textContent =
+    `${anos} anos · taxa ${(taxa*100).toFixed(1)}% a.m. · ${fmt(mensal)}/mês`;
+  el.classList.add("show");
+}
+
+// ═══════════════════════════════════════════════
+// COMPARADOR
+// ═══════════════════════════════════════════════
+function renderComparador() {
+  let todos = [];
+  Object.entries(dadosGlobais).forEach(([aba, lista]) => {
+    lista.forEach(a => todos.push({...a, aba}));
+  });
+
+  const options = todos.map(a => `<option value="${a.ativo}">${a.ativo} (${CONFIG_ABAS[a.aba]?.titulo})</option>`).join("");
+
+  document.getElementById("conteudo").innerHTML = `
+    <div class="page-header">
+      <div>
+        <h2>⚖️ Comparador de Ativos</h2>
+        <p>Compare rendimentos lado a lado</p>
+      </div>
+    </div>
+
+    <div class="comp-grid">
+      <div class="comp-card">
+        <div class="comp-label">Ativo A</div>
+        <select id="compA">${options||'<option>Nenhum ativo cadastrado</option>'}</select>
+      </div>
+      <div class="comp-card">
+        <div class="comp-label">Ativo B</div>
+        <select id="compB">${options||'<option>Nenhum ativo cadastrado</option>'}</select>
+      </div>
+    </div>
+
+    <div style="text-align:center;margin-bottom:16px">
+      <button class="btn btn-primary" onclick="comparar()">⚖️ Comparar Ativos</button>
+    </div>
+
+    <div id="compResultado"></div>
+  `;
+}
+
+function comparar() {
+  const nA = document.getElementById("compA")?.value;
+  const nB = document.getElementById("compB")?.value;
+  if(!nA || !nB) return;
+
+  let todos = [];
+  Object.entries(dadosGlobais).forEach(([aba,lista]) => lista.forEach(a=>todos.push({...a,aba})));
+
+  const a = todos.find(x=>x.ativo===nA);
+  const b = todos.find(x=>x.ativo===nB);
+  if(!a||!b) return;
+
+  const vencedor = Number(a.anual||0) > Number(b.anual||0) ? "A" : "B";
+
+  document.getElementById("compResultado").innerHTML = `
+    <div class="comp-grid">
+      <div class="comp-card">
+        <div class="ativo-icon" style="width:48px;height:48px;font-size:22px;margin:0 auto 12px">${a.ativo[0]}</div>
+        <div style="font-family:Syne,sans-serif;font-size:20px;font-weight:800;color:var(--text);margin-bottom:8px">${a.ativo}</div>
+        <div class="stat-label">Investido</div>
+        <div style="color:var(--text);margin-bottom:8px">${fmt(a.investido||0)}</div>
+        <div class="stat-label">Mensal</div>
+        <div class="td-positive" style="font-size:18px;font-family:Syne,sans-serif;font-weight:700">${fmt(a.mensal||0)}</div>
+        <div class="stat-label" style="margin-top:8px">Anual</div>
+        <div class="comp-val ${vencedor==='A'?'comp-win':'comp-lose'}">${fmt(a.anual||0)}</div>
+        ${vencedor==='A'?'<div style="margin-top:10px;font-size:11px;color:var(--emerald)">🏆 MELHOR RENDIMENTO</div>':''}
+      </div>
+      <div class="comp-card">
+        <div class="ativo-icon" style="width:48px;height:48px;font-size:22px;margin:0 auto 12px">${b.ativo[0]}</div>
+        <div style="font-family:Syne,sans-serif;font-size:20px;font-weight:800;color:var(--text);margin-bottom:8px">${b.ativo}</div>
+        <div class="stat-label">Investido</div>
+        <div style="color:var(--text);margin-bottom:8px">${fmt(b.investido||0)}</div>
+        <div class="stat-label">Mensal</div>
+        <div class="td-positive" style="font-size:18px;font-family:Syne,sans-serif;font-weight:700">${fmt(b.mensal||0)}</div>
+        <div class="stat-label" style="margin-top:8px">Anual</div>
+        <div class="comp-val ${vencedor==='B'?'comp-win':'comp-lose'}">${fmt(b.anual||0)}</div>
+        ${vencedor==='B'?'<div style="margin-top:10px;font-size:11px;color:var(--emerald)">🏆 MELHOR RENDIMENTO</div>':''}
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <h3>📊 Comparativo Visual</h3>
+      <canvas id="graficoComp" height="80"></canvas>
+    </div>
+  `;
+
+  new Chart(document.getElementById("graficoComp"), {
+    type:"bar",
+    data:{
+      labels:["Investido","Mensal","Anual"],
+      datasets:[
+        {label:a.ativo, data:[Number(a.investido||0),Number(a.mensal||0),Number(a.anual||0)],
+          backgroundColor:"rgba(240,180,41,.6)",borderColor:"rgba(240,180,41,.9)",borderWidth:2,borderRadius:6},
+        {label:b.ativo, data:[Number(b.investido||0),Number(b.mensal||0),Number(b.anual||0)],
+          backgroundColor:"rgba(0,217,126,.4)",borderColor:"rgba(0,217,126,.8)",borderWidth:2,borderRadius:6}
+      ]
+    },
+    options:{
+      responsive:true,
+      plugins:{legend:{labels:{color:"#6b7ea0",font:{family:"DM Mono"}}}},
+      scales:{
+        x:{ticks:{color:"#6b7ea0"},grid:{color:"rgba(30,45,74,.5)"}},
+        y:{ticks:{color:"#6b7ea0",callback:v=>"R$"+v.toLocaleString("pt-BR")},grid:{color:"rgba(30,45,74,.5)"}}
+      }
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════
+// EXPORT
+// ═══════════════════════════════════════════════
+function exportarExcel(aba) {
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(dadosGlobais[aba]);
+  XLSX.utils.book_append_sheet(wb, ws, CONFIG_ABAS[aba]?.titulo || aba);
+  XLSX.writeFile(wb, `InvestPro_${aba}_${new Date().toLocaleDateString("pt-BR").replace(/\//g,"-")}.xlsx`);
+  toast("Excel exportado!", "success");
+}
+
+function exportarPDF(aba) {
+  const {jsPDF} = window.jspdf;
+  const doc = new jsPDF();
+  const cfg = CONFIG_ABAS[aba];
+  doc.setFontSize(16);
+  doc.text(`InvestPro — ${cfg.titulo}`, 14, 18);
+  doc.setFontSize(9);
+  doc.setTextColor(100);
+  doc.text(`Gerado em: ${new Date().toLocaleString("pt-BR")}`, 14, 26);
+  let y = 36;
+  doc.setFontSize(11);
+  doc.setTextColor(0);
+  dadosGlobais[aba].forEach(a => {
+    doc.text(`${a.ativo}  |  Investido: R$${Number(a.investido||0).toFixed(2)}  |  Mensal: R$${Number(a.mensal||0).toFixed(2)}  |  Anual: R$${Number(a.anual||0).toFixed(2)}`, 14, y);
+    y += 8;
+    if(y > 280) { doc.addPage(); y = 20; }
+  });
+  doc.save(`InvestPro_${aba}.pdf`);
+  toast("PDF exportado!", "success");
+}
+
+// ═══════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════
+function fmt(v) {
+  return "R$ " + Number(v||0).toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+// Auto-sync a cada 60 segundos
+setInterval(() => {
+  if(usuarioLogado && API !== "COLE_SUA_URL_DO_APPS_SCRIPT_AQUI") {
+    carregarDados();
+  }
+}, 60000);
+</script>
+</body>
+</html>
